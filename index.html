@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +7,6 @@
 <title>Lavender Surprise 💜</title>
 
 <style>
-
 * {
     margin: 0;
     padding: 0;
@@ -48,35 +46,21 @@ canvas {
     font-size: 23px;
     letter-spacing: 2px;
     cursor: pointer;
-
-    box-shadow:
-        0 0 15px #a855f7,
-        0 0 35px #9333ea;
-
+    box-shadow: 0 0 25px #a855f7;
     animation: glow 2s infinite alternate;
 }
 
 @keyframes glow {
-
-    from {
-        box-shadow: 0 0 10px #9333ea;
-        transform: scale(1);
-    }
-
     to {
-        box-shadow:
-            0 0 30px #d8b4fe,
-            0 0 60px #9333ea;
-
+        box-shadow: 0 0 40px #d8b4fe,
+                    0 0 70px #9333ea;
         transform: scale(1.06);
     }
-
 }
 
 #message {
     position: fixed;
     bottom: 5%;
-    left: 0;
     width: 100%;
     text-align: center;
     color: #e9caff;
@@ -96,11 +80,8 @@ canvas {
     text-align: center;
     color: #d8b4fe;
     font-size: 13px;
-    z-index: 20;
 }
-
 </style>
-
 </head>
 
 <body>
@@ -108,11 +89,7 @@ canvas {
 <canvas id="canvas"></canvas>
 
 <div id="startScreen">
-
-    <button id="startButton">
-        Click Me 💜
-    </button>
-
+    <button id="startButton">Click Me 💜</button>
 </div>
 
 <div id="message">
@@ -123,21 +100,18 @@ canvas {
     Preparing your lavender surprise...
 </div>
 
-
 <script>
 
-// ============================================
+// ======================================
 // 1. CANVAS
-// ============================================
+// ======================================
 
 const canvas = document.getElementById("canvas");
-
 const ctx = canvas.getContext("2d");
 
 let W, H, DPR;
 
 function resizeCanvas() {
-
     DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     W = window.innerWidth;
@@ -147,7 +121,6 @@ function resizeCanvas() {
     canvas.height = H * DPR;
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-
 }
 
 resizeCanvas();
@@ -155,32 +128,29 @@ resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
 
-// ============================================
+// ======================================
 // 2. VARIABLES
-// ============================================
+// ======================================
 
 const flowerImage = new Image();
 
 let flowerTargets = [];
-
 let particles = [];
-
 let stars = [];
+let sparkles = [];
 
 let phase = "waiting";
 
 let flowerReady = false;
-
 let started = false;
 
 let explosionTime = 0;
+let messageShown = false;
 
-let flowerStartTime = 0;
 
-
-// ============================================
+// ======================================
 // 3. BACKGROUND STARS
-// ============================================
+// ======================================
 
 function createStars() {
 
@@ -189,21 +159,14 @@ function createStars() {
     for (let i = 0; i < 220; i++) {
 
         stars.push({
-
             x: Math.random() * W,
-
             y: Math.random() * H,
-
-            radius: Math.random() * 1.5 + 0.3,
-
-            alpha: Math.random(),
-
+            size: Math.random() * 1.5 + 0.3,
+            alpha: Math.random() * Math.PI * 2,
             speed: Math.random() * 0.025 + 0.003
-
         });
 
     }
-
 }
 
 createStars();
@@ -213,46 +176,39 @@ window.addEventListener("resize", createStars);
 
 function drawStars() {
 
-    for (const star of stars) {
+    for (const s of stars) {
 
-        star.alpha += star.speed;
+        s.alpha += s.speed;
 
-        const opacity =
-            (Math.sin(star.alpha) + 1) / 2;
+        let opacity = (Math.sin(s.alpha) + 1) / 2;
 
         ctx.beginPath();
 
         ctx.arc(
-            star.x,
-            star.y,
-            star.radius,
+            s.x,
+            s.y,
+            s.size,
             0,
             Math.PI * 2
         );
 
-        ctx.fillStyle =
-            `rgba(196,145,255,${opacity})`;
+        ctx.fillStyle = `rgba(196,145,255,${opacity})`;
 
         ctx.shadowBlur = 12;
-
         ctx.shadowColor = "#bd83ff";
 
         ctx.fill();
-
     }
 
     ctx.shadowBlur = 0;
-
 }
 
 
-// ============================================
-// 4. LOAD YOUR BOUQUET IMAGE
-// ============================================
+// ======================================
+// 4. LOAD BOUQUET IMAGE
+// ======================================
 
-flowerImage.onload = function () {
-
-    console.log("BOUQUET IMAGE LOADED!");
+flowerImage.onload = function() {
 
     createFlowerTargets();
 
@@ -260,61 +216,50 @@ flowerImage.onload = function () {
 
     document.getElementById("loading").style.display = "none";
 
+    console.log("Lavender bouquet loaded!");
 };
 
-flowerImage.onerror = function () {
+flowerImage.onerror = function() {
 
     document.getElementById("loading").innerText =
         "Image not found! Check download.jpg.";
-
-    console.error("IMAGE FAILED TO LOAD!");
 
 };
 
 flowerImage.src = "./download.jpg";
 
 
-// ============================================
-// 5. CONVERT THE IMAGE INTO PIXELS
-// ============================================
+// ======================================
+// 5. CONVERT IMAGE INTO PARTICLE TARGETS
+// ======================================
 
 function createFlowerTargets() {
 
     flowerTargets = [];
 
-    const tempCanvas = document.createElement("canvas");
-
-    const tempCtx = tempCanvas.getContext("2d", {
+    const temp = document.createElement("canvas");
+    const tctx = temp.getContext("2d", {
         willReadFrequently: true
     });
 
-    // Keep the entire bouquet visible.
-
-    const maxWidth = Math.min(W * 0.90, 650);
-
-    const maxHeight = H * 0.88;
-
     const scale = Math.min(
-
-        maxWidth / flowerImage.naturalWidth,
-
-        maxHeight / flowerImage.naturalHeight
-
+        W * 0.90 / flowerImage.naturalWidth,
+        H * 0.82 / flowerImage.naturalHeight,
+        1
     );
 
-    const imageW = Math.round(
+    const imageW = Math.floor(
         flowerImage.naturalWidth * scale
     );
 
-    const imageH = Math.round(
+    const imageH = Math.floor(
         flowerImage.naturalHeight * scale
     );
 
-    tempCanvas.width = imageW;
+    temp.width = imageW;
+    temp.height = imageH;
 
-    tempCanvas.height = imageH;
-
-    tempCtx.drawImage(
+    tctx.drawImage(
         flowerImage,
         0,
         0,
@@ -322,7 +267,7 @@ function createFlowerTargets() {
         imageH
     );
 
-    const imageData = tempCtx.getImageData(
+    const imageData = tctx.getImageData(
         0,
         0,
         imageW,
@@ -332,10 +277,13 @@ function createFlowerTargets() {
     const pixels = imageData.data;
 
     const offsetX = (W - imageW) / 2;
-
     const offsetY = (H - imageH) / 2;
 
-    // Higher detail creates more particles.
+    // Detect background color from image corner.
+
+    const bgR = pixels[0];
+    const bgG = pixels[1];
+    const bgB = pixels[2];
 
     const gap = 3;
 
@@ -346,25 +294,25 @@ function createFlowerTargets() {
             const index = (y * imageW + x) * 4;
 
             const r = pixels[index];
-
             const g = pixels[index + 1];
-
             const b = pixels[index + 2];
-
             const a = pixels[index + 3];
 
-            const brightness = (r + g + b) / 3;
+            if (a < 100) continue;
 
-            // Remove the black background.
+            const distance = Math.sqrt(
+                (r - bgR) ** 2 +
+                (g - bgG) ** 2 +
+                (b - bgB) ** 2
+            );
 
-            if (brightness < 24 || a < 100) {
-                continue;
-            }
+            // Remove pixels matching the image background.
+
+            if (distance < 45) continue;
 
             flowerTargets.push({
 
                 x: offsetX + x,
-
                 y: offsetY + y,
 
                 color: `rgb(${r},${g},${b})`
@@ -372,20 +320,18 @@ function createFlowerTargets() {
             });
 
         }
-
     }
 
     console.log(
-        "TOTAL BOUQUET PARTICLES:",
+        "Bouquet target particles:",
         flowerTargets.length
     );
-
 }
 
 
-// ============================================
+// ======================================
 // 6. CREATE CLICK ME TEXT PARTICLES
-// ============================================
+// ======================================
 
 function createTextParticles() {
 
@@ -398,13 +344,10 @@ function createTextParticles() {
     });
 
     textCanvas.width = 500;
-
     textCanvas.height = 120;
 
     textCtx.font = "bold 55px Georgia";
-
     textCtx.textAlign = "center";
-
     textCtx.textBaseline = "middle";
 
     textCtx.fillStyle = "#ffffff";
@@ -429,12 +372,13 @@ function createTextParticles() {
                 particles.push({
 
                     x: W / 2 + x - 250,
-
                     y: H / 2 + y - 60,
 
                     vx: 0,
-
                     vy: 0,
+
+                    targetX: 0,
+                    targetY: 0,
 
                     color: "#d8a5ff",
 
@@ -445,17 +389,14 @@ function createTextParticles() {
                 });
 
             }
-
         }
-
     }
-
 }
 
 
-// ============================================
-// 7. TEXT PARTICLE EXPLOSION
-// ============================================
+// ======================================
+// 7. FIRST EXPLOSION
+// ======================================
 
 function explodeText() {
 
@@ -465,14 +406,11 @@ function explodeText() {
 
     particles.forEach(p => {
 
-        const angle =
-            Math.random() * Math.PI * 2;
+        const angle = Math.random() * Math.PI * 2;
 
-        const force =
-            Math.random() * 12 + 3;
+        const force = Math.random() * 12 + 3;
 
         p.vx = Math.cos(angle) * force;
-
         p.vy = Math.sin(angle) * force;
 
     });
@@ -480,83 +418,73 @@ function explodeText() {
 }
 
 
-// ============================================
-// 8. CREATE THE LAVENDER BOUQUET
-// ============================================
+// ======================================
+// 8. TRANSFORM THE SAME PARTICLES
+// ======================================
 
 function transformIntoFlower() {
 
     if (!flowerReady) return;
 
-    console.log("FORMING LAVENDER BOUQUET...");
+    phase = "assembling";
+
+    console.log("Transforming text particles into lavender!");
+
+    // IMPORTANT:
+    // We reuse the existing exploded text particles.
+    // We do NOT create another explosion.
+
+    const oldParticles = particles;
 
     particles = [];
 
-    phase = "flower";
+    flowerTargets.forEach((target, i) => {
 
-    flowerStartTime = performance.now();
+        // Use positions from the previous explosion.
 
-    for (const target of flowerTargets) {
-
-        const angle =
-            Math.random() * Math.PI * 2;
-
-        const distance =
-            180 + Math.random() * 350;
+        const source = oldParticles[
+            i % oldParticles.length
+        ];
 
         particles.push({
 
-            x: W / 2 + Math.cos(angle) * distance,
+            x: source.x,
+            y: source.y,
 
-            y: H / 2 + Math.sin(angle) * distance,
+            vx: source.vx * 0.15,
+            vy: source.vy * 0.15,
 
             targetX: target.x,
-
             targetY: target.y,
-
-            vx: (Math.random() - 0.5) * 8,
-
-            vy: (Math.random() - 0.5) * 8,
 
             color: target.color,
 
             size: Math.random() * 1.4 + 1,
 
-            alpha: 0
+            alpha: 0.15
 
         });
 
-    }
-
-    console.log(
-        "FLOWER PARTICLES:",
-        particles.length
-    );
+    });
 
 }
 
 
-// ============================================
-// 9. DRAW TEXT EXPLOSION
-// ============================================
+// ======================================
+// 9. DRAW EXPLOSION
+// ======================================
 
 function drawExplosion() {
 
-    for (let i = particles.length - 1; i >= 0; i--) {
-
-        const p = particles[i];
+    for (const p of particles) {
 
         p.x += p.vx;
-
         p.y += p.vy;
 
         p.vx *= 0.985;
-
         p.vy *= 0.985;
 
-        p.alpha -= 0.012;
-
-        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.globalAlpha = p.alpha;
 
         ctx.beginPath();
 
@@ -571,50 +499,38 @@ function drawExplosion() {
         ctx.fillStyle = p.color;
 
         ctx.shadowBlur = 12;
-
         ctx.shadowColor = "#c084fc";
 
         ctx.fill();
 
-        if (p.alpha <= 0) {
-
-            particles.splice(i, 1);
-
-        }
-
     }
 
     ctx.globalAlpha = 1;
-
     ctx.shadowBlur = 0;
 
 }
 
 
-// ============================================
-// 10. PARTICLES FORM THE BOUQUET
-// ============================================
+// ======================================
+// 10. ASSEMBLE LAVENDER BOUQUET
+// ======================================
 
 function drawFlower() {
 
     for (const p of particles) {
 
         const dx = p.targetX - p.x;
-
         const dy = p.targetY - p.y;
 
-        // Attract particles to their image positions.
+        // Smooth attraction toward image position.
 
         p.vx += dx * 0.018;
-
         p.vy += dy * 0.018;
 
         p.vx *= 0.88;
-
         p.vy *= 0.88;
 
         p.x += p.vx;
-
         p.y += p.vy;
 
         p.alpha += (1 - p.alpha) * 0.035;
@@ -634,7 +550,6 @@ function drawFlower() {
         ctx.fillStyle = p.color;
 
         ctx.shadowBlur = 5;
-
         ctx.shadowColor = p.color;
 
         ctx.fill();
@@ -642,42 +557,57 @@ function drawFlower() {
     }
 
     ctx.globalAlpha = 1;
-
     ctx.shadowBlur = 0;
 
 }
 
 
-// ============================================
-// 11. SPARKLE EFFECT
-// ============================================
+// ======================================
+// 11. FLOATING SPARKLES
+// ======================================
+
+function createSparkles() {
+
+    for (let i = 0; i < 35; i++) {
+
+        sparkles.push({
+
+            x: Math.random() * W,
+            y: Math.random() * H,
+
+            size: Math.random() * 2 + 0.5,
+
+            alpha: Math.random(),
+
+            speed: Math.random() * 0.015 + 0.003
+
+        });
+
+    }
+
+}
 
 function drawSparkles() {
 
-    if (phase !== "flower") return;
+    for (const s of sparkles) {
 
-    for (let i = 0; i < 12; i++) {
+        s.alpha += s.speed;
 
-        const x = Math.random() * W;
-
-        const y = Math.random() * H;
-
-        const size = Math.random() * 1.5;
+        const opacity = (Math.sin(s.alpha) + 1) / 2;
 
         ctx.beginPath();
 
         ctx.arc(
-            x,
-            y,
-            size,
+            s.x,
+            s.y,
+            s.size,
             0,
             Math.PI * 2
         );
 
-        ctx.fillStyle = "#e9caff";
+        ctx.fillStyle = `rgba(233,202,255,${opacity})`;
 
         ctx.shadowBlur = 15;
-
         ctx.shadowColor = "#c084fc";
 
         ctx.fill();
@@ -689,9 +619,9 @@ function drawSparkles() {
 }
 
 
-// ============================================
+// ======================================
 // 12. MAIN ANIMATION
-// ============================================
+// ======================================
 
 function animate(time) {
 
@@ -705,11 +635,28 @@ function animate(time) {
 
         drawExplosion();
 
-        // After the text explosion, form the bouquet.
+        // Only one explosion.
+        // Then transition directly into assembly.
 
-        if (time - explosionTime > 1600) {
+        if (time - explosionTime > 1100) {
 
             transformIntoFlower();
+
+        }
+
+    }
+
+    if (phase === "assembling") {
+
+        drawFlower();
+
+        // Wait until the bouquet has time to form.
+
+        if (time - explosionTime > 6500) {
+
+            phase = "flower";
+
+            createSparkles();
 
         }
 
@@ -721,11 +668,11 @@ function animate(time) {
 
         drawSparkles();
 
-        if (time - flowerStartTime > 8000) {
+        if (!messageShown && time - explosionTime > 7500) {
 
-            document.getElementById(
-                "message"
-            ).style.opacity = 1;
+            document.getElementById("message").style.opacity = 1;
+
+            messageShown = true;
 
         }
 
@@ -736,13 +683,13 @@ function animate(time) {
 requestAnimationFrame(animate);
 
 
-// ============================================
+// ======================================
 // 13. CLICK EVENT
-// ============================================
+// ======================================
 
 document.getElementById("startButton").addEventListener(
     "click",
-    function () {
+    function() {
 
         if (started) return;
 
@@ -758,15 +705,11 @@ document.getElementById("startButton").addEventListener(
 
         createTextParticles();
 
-        document.getElementById(
-            "startScreen"
-        ).style.opacity = 0;
+        document.getElementById("startScreen").style.opacity = 0;
 
         setTimeout(() => {
 
-            document.getElementById(
-                "startScreen"
-            ).style.display = "none";
+            document.getElementById("startScreen").style.display = "none";
 
             explodeText();
 
